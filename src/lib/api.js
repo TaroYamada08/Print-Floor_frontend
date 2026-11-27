@@ -9,13 +9,26 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (api.defaults.baseURL?.includes('ngrok')) {
+    config.headers['ngrok-skip-browser-warning'] = 'true';
+  }
   return config;
 });
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestAuthorization =
+      error.config?.headers?.get?.('Authorization') ||
+      error.config?.headers?.Authorization ||
+      error.config?.headers?.authorization;
+    const currentToken = localStorage.getItem('pf_token');
+
+    if (
+      error.response?.status === 401 &&
+      currentToken &&
+      requestAuthorization === `Bearer ${currentToken}`
+    ) {
       localStorage.removeItem('pf_token');
       localStorage.removeItem('pf_user');
       if (!window.location.pathname.includes('/login')) {
